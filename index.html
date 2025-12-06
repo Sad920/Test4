@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matrix Multiplication</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 2rem auto;
+      max-width: 800px;
+      line-height: 1.5;
+    }
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+    }
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+      background: #f8f8f8;
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+    fieldset {
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 0.75rem;
+    }
+    legend {
+      font-weight: bold;
+      padding: 0 0.25rem;
+    }
+    label {
+      display: block;
+      margin-top: 0.5rem;
+    }
+    input[type="number"] {
+      width: 100%;
+      padding: 0.35rem;
+      box-sizing: border-box;
+      margin-top: 0.25rem;
+    }
+    button {
+      padding: 0.6rem 1rem;
+      border: none;
+      border-radius: 6px;
+      background: #2f80ed;
+      color: white;
+      font-size: 1rem;
+      cursor: pointer;
+      justify-self: start;
+    }
+    button:hover {
+      background: #1f5fb6;
+    }
+    table {
+      border-collapse: collapse;
+      margin-top: 1rem;
+      width: 100%;
+    }
+    td {
+      border: 1px solid #ccc;
+      padding: 0.5rem;
+      text-align: center;
+      min-width: 40px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+      gap: 0.35rem;
+    }
+    .error {
+      color: #b00020;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Matrix Multiplication</h1>
+  <p>Choose the dimensions of the matrices, fill in the values, and press “Multiply”.</p>
+
+  <form id="matrix-form">
+    <fieldset>
+      <legend>Matrix A</legend>
+      <label>Rows
+        <input type="number" id="rows-a" value="2" min="1" max="5" required />
+      </label>
+      <label>Columns
+        <input type="number" id="cols-a" value="2" min="1" max="5" required />
+      </label>
+      <div id="grid-a" class="grid"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Matrix B</legend>
+      <label>Rows
+        <input type="number" id="rows-b" value="2" min="1" max="5" required />
+      </label>
+      <label>Columns
+        <input type="number" id="cols-b" value="2" min="1" max="5" required />
+      </label>
+      <div id="grid-b" class="grid"></div>
+    </fieldset>
+
+    <button type="submit">Multiply</button>
+  </form>
+
+  <div id="message" class="error" aria-live="polite"></div>
+  <div id="result"></div>
+
+  <script>
+    const form = document.getElementById('matrix-form');
+    const messageEl = document.getElementById('message');
+    const resultEl = document.getElementById('result');
+
+    const gridA = document.getElementById('grid-a');
+    const gridB = document.getElementById('grid-b');
+    const rowsAInput = document.getElementById('rows-a');
+    const colsAInput = document.getElementById('cols-a');
+    const rowsBInput = document.getElementById('rows-b');
+    const colsBInput = document.getElementById('cols-b');
+
+    const clamp = (value) => Math.min(5, Math.max(1, value || 1));
+
+    function buildGrid(grid, rows, cols) {
+      grid.innerHTML = '';
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(60px, 1fr))`;
+      for (let i = 0; i < rows * cols; i++) {
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.value = '0';
+        input.step = 'any';
+        input.setAttribute('aria-label', `Value at row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}`);
+        grid.appendChild(input);
+      }
+    }
+
+    function readMatrix(grid, rows, cols) {
+      const values = Array.from(grid.querySelectorAll('input'));
+      const matrix = [];
+      for (let r = 0; r < rows; r++) {
+        matrix[r] = [];
+        for (let c = 0; c < cols; c++) {
+          const value = parseFloat(values[r * cols + c].value);
+          matrix[r][c] = Number.isFinite(value) ? value : 0;
+        }
+      }
+      return matrix;
+    }
+
+    function multiply(a, b) {
+      const rows = a.length;
+      const cols = b[0].length;
+      const inner = b.length;
+      const result = Array.from({ length: rows }, () => Array(cols).fill(0));
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          let sum = 0;
+          for (let k = 0; k < inner; k++) {
+            sum += a[i][k] * b[k][j];
+          }
+          result[i][j] = sum;
+        }
+      }
+      return result;
+    }
+
+    function renderMatrix(matrix) {
+      const table = document.createElement('table');
+      matrix.forEach(row => {
+        const tr = document.createElement('tr');
+        row.forEach(value => {
+          const td = document.createElement('td');
+          td.textContent = Number.isInteger(value) ? value : value.toFixed(3);
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+      return table;
+    }
+
+    function updateGrids() {
+      const rowsA = clamp(Number(rowsAInput.value));
+      const colsA = clamp(Number(colsAInput.value));
+      const rowsB = clamp(Number(rowsBInput.value));
+      const colsB = clamp(Number(colsBInput.value));
+
+      rowsAInput.value = rowsA;
+      colsAInput.value = colsA;
+      rowsBInput.value = rowsB;
+      colsBInput.value = colsB;
+
+      buildGrid(gridA, rowsA, colsA);
+      buildGrid(gridB, rowsB, colsB);
+    }
+
+    [rowsAInput, colsAInput, rowsBInput, colsBInput].forEach(input => {
+      input.addEventListener('change', updateGrids);
+      input.addEventListener('keyup', updateGrids);
+    });
+
+    updateGrids();
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      messageEl.textContent = '';
+      resultEl.innerHTML = '';
+
+      const rowsA = Number(rowsAInput.value);
+      const colsA = Number(colsAInput.value);
+      const rowsB = Number(rowsBInput.value);
+      const colsB = Number(colsBInput.value);
+
+      if (colsA !== rowsB) {
+        messageEl.textContent = 'Number of columns in Matrix A must match number of rows in Matrix B.';
+        return;
+      }
+
+      const matrixA = readMatrix(gridA, rowsA, colsA);
+      const matrixB = readMatrix(gridB, rowsB, colsB);
+      const product = multiply(matrixA, matrixB);
+
+      const heading = document.createElement('h2');
+      heading.textContent = 'Result (A × B)';
+      resultEl.appendChild(heading);
+      resultEl.appendChild(renderMatrix(product));
+    });
+  </script>
+</body>
+</html>
